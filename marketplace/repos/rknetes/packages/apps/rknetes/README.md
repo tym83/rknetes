@@ -53,7 +53,11 @@ kubectl get стручки --all-namespaces
 
 ## What happens to the data
 
-Without a `storageClass`, the disk of a node lasts as long as the instance of its virtual machine. A reboot from inside keeps it. A restart from Cozystack, an eviction or the failure of the host gives the machine a new, empty one. A single node then starts with an empty cluster; set `storageClass` to keep its disk. Three nodes let the machine join again while the other two go on, as long as only one is affected at a time. They can't have a `storageClass`, because the members of the cluster's store know each other by address, and a restarted machine gets a new one.
+Without a `storageClass`, the disk of a node lasts as long as the instance of its virtual machine. A reboot from inside keeps it. A restart from Cozystack, an eviction or the failure of the host gives the machine a new, empty one.
+
+**A single node** then starts with an empty cluster. Set `storageClass` to keep its disk: in our test the node answered about a minute after its instance was replaced, with its cluster.
+
+**Three nodes** go on without the one that lost its disk, as long as only one is affected at a time. kuberoot-provisioner installs it again and lets it join; in our test that took two minutes. Volumes of Pods that were on the lost disk stay lost. Three nodes can't have a `storageClass`, because the members of the cluster's store know each other by address, and a restarted machine gets a new one.
 
 ## Settings
 
