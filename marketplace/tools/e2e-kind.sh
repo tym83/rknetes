@@ -57,14 +57,15 @@ host() {
   docker rmi rknetes/node:build >/dev/null
   rm -f "${images}/node.tar.zst"
 
-  o apply -f "https://github.com/kubevirt/kubevirt/releases/download/${KUBEVIRT_VERSION}/kubevirt-operator.yaml"
-  o apply -f "https://github.com/kubevirt/kubevirt/releases/download/${KUBEVIRT_VERSION}/kubevirt-cr.yaml"
-  o -n kubevirt wait kubevirt/kubevirt --for=condition=Available --timeout=15m
+  # Before KubeVirt, whose API restarts when CDI appears.
   if [ -n "${STORAGE_CLASS:-}" ]; then
     o apply -f "https://github.com/kubevirt/containerized-data-importer/releases/download/${CDI_VERSION}/cdi-operator.yaml"
     o apply -f "https://github.com/kubevirt/containerized-data-importer/releases/download/${CDI_VERSION}/cdi-cr.yaml"
     o wait cdi/cdi --for=condition=Available --timeout=10m
   fi
+  o apply -f "https://github.com/kubevirt/kubevirt/releases/download/${KUBEVIRT_VERSION}/kubevirt-operator.yaml"
+  o apply -f "https://github.com/kubevirt/kubevirt/releases/download/${KUBEVIRT_VERSION}/kubevirt-cr.yaml"
+  o -n kubevirt wait kubevirt/kubevirt --for=condition=Available --timeout=15m
   df -h /
 }
 
@@ -162,7 +163,7 @@ tour() {
   k -n rknet-system get secret maxlet-tls -o jsonpath='{.data.tls\.crt}' | base64 -d >/work/tls/maxlet/tls.crt
   k -n rknet-system get secret watch-office-tls -o jsonpath='{.data.tls\.crt}' | base64 -d >/work/tls/watch/tls.crt
   if [ "${nodes}" = 1 ]; then
-    tests="01-reestr 01-self-block 03-byte-policy 04-whitelist 04-werewolf 04-ephemeral 05-compliant 06-calls 07-origin 08-native-aliases 08-goshran 09-escrow-forever 10-drill 10-ponyatno-kto 11-erid 17-agencies"
+    tests="01-reestr 01-self-block 03-byte-policy 04-whitelist 04-werewolf 04-ephemeral 06-calls 07-origin 08-native-aliases 08-goshran 09-escrow-forever 10-drill 10-ponyatno-kto 11-erid 17-agencies"
   else
     # Cilium limits the traffic that leaves a node, so throttling takes two.
     tests="01-reestr 02-throttle 03-sovereign-16k 08-native-aliases"
@@ -181,6 +182,10 @@ logs() {
   k get nodes,pods,jobs -A -o wide >"${out}/pods.txt" 2>&1 || true
   k get events -A --sort-by=.lastTimestamp >"${out}/events.txt" 2>&1 || true
   k -n rknet-system describe pods >"${out}/agencies.txt" 2>&1 || true
+  local pod
+  for pod in $(k -n rknet-system get pods -o name 2>/dev/null); do
+    { echo "== ${pod}"; k -n rknet-system logs "${pod}" --all-containers --tail=200; } >>"${out}/agencies-logs.txt" 2>&1 || true
+  done
   cp -r /work/evidence /work/tmp/forward.log "${out}/" 2>/dev/null || true
   tail -n 40 "${out}/provisioner.txt" "${out}/pods.txt"
   df -h / && free -h

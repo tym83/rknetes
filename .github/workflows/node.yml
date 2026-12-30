@@ -50,6 +50,17 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      # Half of the time goes into the kernel, which only another kuberoot changes.
+      # A release builds it like everything else.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: inputs.reuse && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ${{ env.WORK }}/out/amd64/vmlinuz.efi
+            ${{ env.WORK }}/out/amd64/kernel.config
+            ${{ env.WORK }}/out/amd64/kernel.flavour
+            ${{ env.WORK }}/out/amd64/modules
+          key: kernel-${{ hashFiles('hack/image/versions.env') }}
       - name: Go programs, API server, kine and the renamed tools
         if: steps.cache.outputs.cache-hit != 'true'
         run: hack/image/build.sh components "${WORK}"
