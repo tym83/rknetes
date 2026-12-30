@@ -1,6 +1,6 @@
 # Installing RKNetes
 
-[What RKNetes is](README.md)
+[Русская версия](INSTALL.ru.md) · [What RKNetes is](README.md)
 
 RKNetes is a Kubernetes distribution, so installing it means getting a new cluster whose machines boot its image. The agencies that restrict things run inside that cluster and act only in namespaces that you mark for them. The cluster you install it from stays as it is.
 

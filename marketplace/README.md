@@ -1,5 +1,7 @@
 # The RKNetes catalog for Cozystack
 
+[Русская версия](README.ru.md)
+
 This directory is a package repository for the [Cozystack](https://cozystack.io) marketplace. After an administrator connects it, tenants find four applications under **Kubernetes Distributions**:
 
 | Application | Kind | What it installs |
@@ -48,7 +50,7 @@ make -C marketplace lab-test    # builds the site and solves every lab in a brow
 
 ## Publish a version
 
-1. Set the version in `index/rknetes.yaml`, in the images of the charts, in their `version`, in `catalog.yml` and in `INSTALL.md`, and run `make -C marketplace gen check`.
+1. Set the version in `index/rknetes.yaml`, in the images of the charts, in their `version`, in `catalog.yml`, `INSTALL.md` and `INSTALL.ru.md`, and run `make -C marketplace gen check`.
 2. After the merge, push the tag `catalog-vX.Y.Z`.
 3. Run `gh workflow run publish.yml --ref main -f version=vX.Y.Z`. It has to run from `main`: the ref is part of the identity that signs, and the index names one identity for all versions.
 4. New packages on ghcr.io are private until somebody makes them public in their settings. The last job of the workflow fails until everything is readable without an account; run that job again after the change.
