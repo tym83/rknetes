@@ -55,12 +55,12 @@ components() {
     command -v python3 >/dev/null || { apt-get -qq update && apt-get -qq install -y python3 >/dev/null; }
     mkdir -p /work/out/rknetes
     CGO_ENABLED=0 GOFLAGS=-mod=readonly go build -buildvcs=false -trimpath -o /work/out/rknetes/ ./cmd/...
-    hack/dev/tools.sh
-    hack/dev/bpf.sh
-    hack/importozameshchenie.sh /work/src/kubernetes-rknetes
-    hack/package/kine-source.sh
-    hack/import/tools.sh
-    hack/import/compiler.sh'
+    bash hack/dev/tools.sh
+    bash hack/dev/bpf.sh
+    bash hack/importozameshchenie.sh /work/src/kubernetes-rknetes
+    bash hack/package/kine-source.sh
+    bash hack/import/tools.sh
+    bash hack/import/compiler.sh'
 }
 
 lab_tools() {
@@ -77,7 +77,7 @@ lab_tools() {
     curl -fsSL --retry 5 "https://github.com/etcd-io/etcd/releases/download/$ETCD_VERSION/etcd-$ETCD_VERSION-linux-amd64.tar.gz" | tar -xzf - -C "$native" --strip-components=1 "etcd-$ETCD_VERSION-linux-amd64/etcd" "etcd-$ETCD_VERSION-linux-amd64/etcdutl"
     chmod 0755 "$native"/*
     export RK_NATIVE_ROOT=/work/lab-native
-    hack/research/lab-image.sh'
+    bash hack/research/lab-image.sh'
   cat "${work}/out/tools/lab-image.ref"
 }
 
@@ -92,7 +92,7 @@ node() {
   sed -i "s/^K8S_VERSION=.*/K8S_VERSION=${KUBERNETES_VERSION}/" "${work}/kuberoot/build/components.env"
   in_builder -e CILIUM_VERSION="${CILIUM_VERSION}" "${builder}" bash -euc '
     command -v python3 >/dev/null || { apt-get -qq update && apt-get -qq install -y python3 >/dev/null; }
-    hack/image/addons.sh /work/kuberoot/distros/rknetes/addons'
+    bash hack/image/addons.sh /work/kuberoot/distros/rknetes/addons'
   KUBEROOT_DISTRO=rknetes KUBEROOT_ARCH=amd64 "${work}/kuberoot/hack/e2e/build-image.sh" "${work}/kuberoot" "${work}" "${version#v}"
   ls -l "${work}/out/amd64"
 }
