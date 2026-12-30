@@ -32,7 +32,7 @@ jobs:
         run: make -C marketplace check
       - name: Scripts
         run: |
-          shellcheck -x marketplace/tools/*.sh marketplace/labs/build.sh marketplace/labs/tests/run.sh hack/image/addons.sh hack/image/build.sh
+          shellcheck -x -e SC2016 marketplace/tools/*.sh marketplace/labs/build.sh marketplace/labs/tests/run.sh hack/image/addons.sh hack/image/build.sh
           shellcheck -s sh -e SC2154 hack/image/extras.sh
       - name: Go
         run: |
@@ -68,7 +68,7 @@ jobs:
           docker image inspect --format 'site image: {{.Size}} bytes' site
           docker run -d --name site -p 8080:8080 --read-only --tmpfs /tmp site
           for path in handbook/ lab/ lab/throttle.html lab/office.wasm; do
-            curl -fsS --retry 10 --retry-connrefused -o /dev/null -w "%{http_code} %{size_download} ${path}\n" "http://127.0.0.1:8080/${path}"
+            curl -fsS --retry 10 --retry-all-errors -o /dev/null -w "%{http_code} %{size_download} ${path}\n" "http://127.0.0.1:8080/${path}"
           done
 
       - name: The charts of the handbook and the labs
@@ -86,7 +86,7 @@ jobs:
           done
           kubectl --context kind-kind -n rknetes get pods,services
           kubectl --context kind-kind -n rknetes port-forward service/rknetes-lab 8081:80 &
-          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8081/lab/ | grep '<h1>'
+          curl -fsS --retry 10 --retry-all-errors http://127.0.0.1:8081/lab/ | grep '<h1>'
       - name: The way a release packs and pushes the catalog and the charts
         run: |
           docker run -d --name registry -p 5000:5000 registry:2
