@@ -1,0 +1,4 @@
+apiVersion: rknetes.su/v1alpha1
+kind: AdvertisingPolicy
+metadata: { name: advertising }
+spec: { enabled: true }

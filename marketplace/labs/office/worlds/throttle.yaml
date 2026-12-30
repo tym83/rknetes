@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Pod
+metadata: { name: payment-controller, annotations: { rknetes.su/domain: pay.example } }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: short-links, annotations: { rknetes.su/domain: t.co } }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: forum, annotations: { rknetes.su/domain: reddit.com } }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: catalog, annotations: { rknetes.su/domain: catalog.example } }

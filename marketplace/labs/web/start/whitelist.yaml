@@ -1,0 +1,33 @@
+# The queue has room for three approvals.
+apiVersion: rknetes.su/v1alpha1
+kind: SociallySignificantResource
+metadata: { name: database }
+spec:
+  serviceName: database
+  selector: { app: database }
+  approved: true
+---
+apiVersion: rknetes.su/v1alpha1
+kind: SociallySignificantResource
+metadata: { name: payments }
+spec:
+  serviceName: payments
+  selector: { app: payments }
+  approved: true
+  dependencies: [database, sms]
+---
+apiVersion: rknetes.su/v1alpha1
+kind: SociallySignificantResource
+metadata: { name: television }
+spec:
+  serviceName: television
+  selector: { app: television }
+  approved: true
+---
+apiVersion: rknetes.su/v1alpha1
+kind: SociallySignificantResource
+metadata: { name: sms }
+spec:
+  serviceName: sms
+  selector: { app: sms }
+  approved: false

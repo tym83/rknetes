@@ -6,3 +6,6 @@ SESSION_LOG.md
 *.key
 *.pem
 __pycache__/
+/_output/
+node_modules/
+test-results/

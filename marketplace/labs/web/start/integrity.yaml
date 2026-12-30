@@ -1,0 +1,33 @@
+apiVersion: rknetes.su/v1alpha1
+kind: SociallySignificantResource
+metadata: { name: gosuslugi }
+spec:
+  serviceName: gosuslugi
+  selector: { app: gosuslugi }
+  approved: true
+  allowedImages: ["registry.lab/gosuslugi:1"]
+  allowedServiceAccounts: [gosuslugi]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: gosuslugi-canary, labels: { app: gosuslugi } }
+spec:
+  serviceAccountName: gosuslugi
+  containers: [{ name: web, image: "registry.lab/gosuslugi:2" }]
+status: { podIP: 10.42.0.21 }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: smuggler, labels: { app: smuggler } }
+spec:
+  serviceAccountName: default
+  containers: [{ name: web, image: "registry.lab/mirror:7" }]
+status: { podIP: 10.42.0.66 }
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: smuggled
+  labels: { kubernetes.io/service-name: gosuslugi, endpointslice.kubernetes.io/managed-by: smuggler }
+addressType: IPv4
+endpoints: [{ addresses: [10.42.0.66] }]

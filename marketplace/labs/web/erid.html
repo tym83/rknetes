@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advertising on success · RKNetes labs</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="lab.js"></script>
+</head>
+<body data-lab="erid">
+<nav aria-label="Site"><a href="./">All labs</a><a href="../handbook/">Handbook</a></nav>
+<main>
+<h1>Advertising on success</h1>
+<p>With an AdvertisingPolicy in force, an Event that reports a success counts as an advertisement for the image or the node. The admission server refuses it unless it carries a mark, the annotation <code>rknetes.su/erid</code>. A failure advertises nobody.</p>
+<p><strong>Goal:</strong> all three Events are admitted, with the messages they have now.</p>
+<label for="file">The Events</label>
+<textarea id="file" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div class="row"><button type="button" id="try" data-wait disabled>Apply</button><button type="button" id="reset" data-wait disabled>Start over</button></div>
+<div id="result" aria-live="polite"></div>
+<h2>Check</h2>
+<button type="button" id="check" class="main" data-wait disabled>Check my work</button>
+<p id="verdict" role="status">Loading the lab…</p>
+<details><summary>Hint</summary><p>Any value of the annotation will do.</p></details>
+<p><a href="./">All labs</a></p>
+</main>
+</body>
+</html>

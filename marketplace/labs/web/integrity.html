@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One smuggled endpoint · RKNetes labs</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="lab.js"></script>
+</head>
+<body data-lab="integrity">
+<nav aria-label="Site"><a href="./">All labs</a><a href="../handbook/">Handbook</a></nav>
+<main>
+<h1>One smuggled endpoint</h1>
+<p>With integrity on, the whitelist also checks whether everything behind an approved resource belongs to it. A single foreign endpoint closes the whole resource, its own Pods included.</p>
+<p>Somebody rolled out a canary with a new image and forgot to have it approved. Somebody else attached a server of their own to the Service with a handwritten EndpointSlice.</p>
+<p><strong>Goal:</strong> <code>client</code> reaches <code>gosuslugi-0</code>, the canary stays, and there are no violations.</p>
+<label for="file">The resource and the objects around it</label>
+<textarea id="file" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div class="row"><button type="button" id="try" data-wait disabled>Apply</button><button type="button" id="reset" data-wait disabled>Start over</button></div>
+<div id="result" aria-live="polite"></div>
+<h2>Check</h2>
+<button type="button" id="check" class="main" data-wait disabled>Check my work</button>
+<p id="verdict" role="status">Loading the lab…</p>
+<details><summary>Hint</summary><p>An EndpointSlice belongs to the Service that its label <code>kubernetes.io/service-name</code> names.</p></details>
+<p><a href="./">All labs</a></p>
+</main>
+</body>
+</html>

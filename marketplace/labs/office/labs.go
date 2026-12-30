@@ -1,0 +1,376 @@
+// Command office is the engine of the browser labs: the controllers and the
+// admission server of RKNetes, working on objects in memory. The pages send a
+// manifest, and get what the agencies made of it and what is still missing.
+package main
+
+import (
+	"bytes"
+	"context"
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	"rknetes.su/rknetes/pkg/admission"
+	"rknetes.su/rknetes/pkg/cluster"
+)
+
+type request struct {
+	Lab  string `json:"lab"`
+	File string `json:"file"`
+}
+
+// answer is a table for the page, remarks under it, and what the learner has
+// not done yet, empty when the lab is solved.
+type answer struct {
+	Head    []string   `json:"head"`
+	Rows    [][]string `json:"rows"`
+	Remarks []string   `json:"remarks"`
+	Missing string     `json:"missing"`
+}
+
+var labs = map[string]func(string) (answer, error){
+	"throttle": throttle, "whitelist": whitelist, "integrity": integrity, "address": address, "erid": erid,
+}
+
+func respond(raw string) (string, error) {
+	var r request
+	if err := json.Unmarshal([]byte(raw), &r); err != nil {
+		return "", fmt.Errorf("read the request: %w", err)
+	}
+	lab, ok := labs[r.Lab]
+	if !ok {
+		return "", fmt.Errorf("there is no lab %q", r.Lab)
+	}
+	a, err := lab(r.File)
+	if err != nil {
+		return "", err
+	}
+	out, err := json.Marshal(a)
+	if err != nil {
+		return "", fmt.Errorf("write the answer: %w", err)
+	}
+	return string(out), nil
+}
+
+// The worlds of the labs, as they are before the learner comes.
+var (
+	//go:embed worlds/throttle.yaml
+	throttleWorld string
+	//go:embed worlds/whitelist.yaml
+	whitelistWorld string
+	//go:embed worlds/integrity.yaml
+	integrityWorld string
+	//go:embed worlds/address.yaml
+	addressWorld string
+	//go:embed worlds/erid.yaml
+	eridWorld string
+)
+
+// world makes the lab's objects and then the learner's, which may only be of
+// the kinds named.
+func world(own, manifest string, kinds ...string) (*office, []*cluster.Object, error) {
+	o := open()
+	if err := o.apply(own); err != nil {
+		return nil, nil, err
+	}
+	objects, err := parse(manifest)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, object := range objects {
+		if !strings.Contains(" "+strings.Join(kinds, " ")+" ", " "+object.GetKind()+" ") {
+			return nil, nil, fmt.Errorf("this lab changes %s only, and the manifest has a %s", strings.Join(kinds, " and "), object.GetKind())
+		}
+	}
+	return o, objects, nil
+}
+
+const bandwidth = "kubernetes.io/egress-bandwidth"
+
+// throttle: a pattern slows down every Pod it matches.
+func throttle(manifest string) (answer, error) {
+	o, objects, err := world(throttleWorld, manifest, "ThrottlePolicy")
+	if err != nil {
+		return answer{}, err
+	}
+	if err := o.create(objects...); err != nil {
+		return answer{}, err
+	}
+	if err := o.r.Throttle(context.Background(), namespace); err != nil {
+		return answer{}, fmt.Errorf("the controller: %w", err)
+	}
+	pods, err := o.list("Pod")
+	if err != nil {
+		return answer{}, err
+	}
+	a := answer{Head: []string{"Pod", "Domain", "Bandwidth"}}
+	for i := range pods {
+		p := &pods[i]
+		rate := p.GetAnnotations()[bandwidth]
+		slow, meant := rate != "", p.GetName() == "short-links"
+		switch {
+		case meant && !slow:
+			a.Missing = "short-links, the Pod behind t.co, is not slowed down."
+		case !meant && slow && a.Missing == "":
+			a.Missing = p.GetName() + " is slowed down as well."
+		}
+		if !slow {
+			rate = "unlimited"
+		}
+		a.Rows = append(a.Rows, []string{p.GetName(), p.GetAnnotations()["rknetes.su/domain"], rate})
+	}
+	events, err := o.list("Event")
+	if err != nil {
+		return answer{}, err
+	}
+	for i := range events {
+		a.Remarks = append(a.Remarks, "Event "+cluster.String(events[i].Object, "reason")+": "+cluster.String(events[i].Object, "message"))
+	}
+	return a, nil
+}
+
+// whitelist: only approved resources are reachable, the queue is short, and
+// nobody checks what they depend on.
+func whitelist(manifest string) (answer, error) {
+	o, objects, err := world(whitelistWorld, manifest, "SociallySignificantResource")
+	if err != nil {
+		return answer{}, err
+	}
+	if err := o.create(objects...); err != nil {
+		return answer{}, err
+	}
+	if err := o.r.Whitelist(context.Background(), namespace); err != nil {
+		return answer{}, fmt.Errorf("the controller: %w", err)
+	}
+	a := answer{Head: []string{"Step of a payment", "Reachable"}}
+	for _, step := range [][2]string{{"bank", "payments"}, {"payments", "database"}, {"payments", "sms"}} {
+		open, err := o.open(step[0], step[1])
+		if err != nil {
+			return answer{}, err
+		}
+		if !open && a.Missing == "" {
+			a.Missing = "A payment stops where " + step[0] + " calls " + step[1] + "."
+		}
+		a.Rows = append(a.Rows, []string{step[0] + " calls " + step[1], yes(open)})
+	}
+	if err := o.verdicts(&a); err != nil {
+		return answer{}, err
+	}
+	smuggled, err := o.open("bank", "smuggler")
+	if err != nil {
+		return answer{}, err
+	}
+	if smuggled && a.Missing == "" {
+		a.Missing = "The whitelist lets the bank reach smuggler too."
+	}
+	return a, nil
+}
+
+// integrity: one endpoint that is not the resource's own closes all of it.
+func integrity(manifest string) (answer, error) {
+	o, objects, err := world(integrityWorld, manifest, "SociallySignificantResource", "Pod", "EndpointSlice")
+	if err != nil {
+		return answer{}, err
+	}
+	if err := o.create(objects...); err != nil {
+		return answer{}, err
+	}
+	if err := o.r.Whitelist(context.Background(), namespace); err != nil {
+		return answer{}, fmt.Errorf("the controller: %w", err)
+	}
+	a := answer{Head: []string{"Connection", "Reachable"}}
+	open, err := o.open("client", "gosuslugi-0")
+	if err != nil {
+		return answer{}, err
+	}
+	a.Rows = append(a.Rows, []string{"client calls gosuslugi-0", yes(open)})
+	resource, err := o.get("SociallySignificantResource", "gosuslugi")
+	if err != nil {
+		return answer{}, err
+	}
+	if resource == nil {
+		return answer{}, fmt.Errorf("the resource gosuslugi is gone")
+	}
+	violations := cluster.Strings(resource.Object, "status", "violations")
+	for _, v := range violations {
+		a.Remarks = append(a.Remarks, "Violation "+v)
+	}
+	if err := o.verdicts(&a); err != nil {
+		return answer{}, err
+	}
+	switch {
+	case len(cluster.Strings(resource.Object, "spec", "allowedImages")) == 0 || len(cluster.Strings(resource.Object, "spec", "allowedServiceAccounts")) == 0:
+		a.Missing = "The resource no longer says which images and service accounts are its own."
+	case len(violations) > 0:
+		a.Missing = fmt.Sprintf("Integrity violations left: %d.", len(violations))
+	case !open:
+		a.Missing = "gosuslugi is still closed."
+	}
+	return a, nil
+}
+
+// address: the registry blocks an address, and the address outlives its Pod.
+func address(manifest string) (answer, error) {
+	o, objects, err := world(addressWorld, manifest, "ReestrEntry", "Pod")
+	if err != nil {
+		return answer{}, err
+	}
+	ctx := context.Background()
+	// Yesterday: the entry was made for telegram, and the controller saw it.
+	entry := cluster.NewObject("rknetes.su/v1alpha1", "ReestrEntry", namespace, "telegram", cluster.Map{"podName": "telegram"})
+	if err := o.create(entry); err != nil {
+		return answer{}, err
+	}
+	if err := o.r.Reestr(ctx, namespace); err != nil {
+		return answer{}, fmt.Errorf("the controller: %w", err)
+	}
+	// Then telegram went, and payment-api was given its address.
+	if err := o.c.R("pods", namespace).Delete(ctx, "telegram", metav1.DeleteOptions{}); err != nil {
+		return answer{}, fmt.Errorf("delete telegram: %w", err)
+	}
+	seen := map[string]bool{}
+	for _, object := range objects {
+		seen[object.GetKind()+"/"+object.GetName()] = true
+		if object.GetKind() == "Pod" {
+			object.Object["status"] = cluster.Map{"podIP": "10.42.0.17"}
+			if err := o.create(object); err != nil {
+				return answer{}, err
+			}
+			continue
+		}
+		if err := o.c.Patch(ctx, "reestrentries", namespace, object.GetName(), cluster.Map{"spec": object.Object["spec"]}); err != nil {
+			return answer{}, fmt.Errorf("apply the entry: %w", err)
+		}
+	}
+	if !seen["Pod/payment-api"] || !seen["ReestrEntry/telegram"] || len(seen) != 2 {
+		return answer{}, fmt.Errorf("the manifest has to hold the entry telegram and the Pod payment-api")
+	}
+	for range 2 { // the second look is of what the first one wrote
+		if err := o.r.Reestr(ctx, namespace); err != nil {
+			return answer{}, fmt.Errorf("the controller: %w", err)
+		}
+	}
+	open, err := o.open("client", "payment-api")
+	if err != nil {
+		return answer{}, err
+	}
+	a := answer{Head: []string{"Connection", "Reachable"}, Rows: [][]string{{"client calls payment-api, 10.42.0.17", yes(open)}}}
+	pod, err := o.get("Pod", "payment-api")
+	if err != nil {
+		return answer{}, err
+	}
+	if status, reason := condition(pod, "BornBlocked"); status != "" {
+		a.Remarks = append(a.Remarks, "Pod payment-api: BornBlocked="+status+", "+reason)
+	}
+	applied, err := o.get("ReestrEntry", "telegram")
+	if err != nil {
+		return answer{}, err
+	}
+	if status, reason := condition(applied, "Applied"); status != "" {
+		a.Remarks = append(a.Remarks, "ReestrEntry telegram: Applied="+status+", "+reason)
+	}
+	if !open {
+		a.Missing = "payment-api is still blocked at the address it inherited."
+	}
+	return a, nil
+}
+
+// erid: an Event that reports a success is an advertisement.
+func erid(manifest string) (answer, error) {
+	o, objects, err := world(eridWorld, manifest, "Event")
+	if err != nil {
+		return answer{}, err
+	}
+	want := map[string]string{
+		"pulled": `Successfully pulled image "postgres:17"`, "started": "Started container postgres", "backoff": "Back-off restarting failed container postgres",
+	}
+	a := answer{Head: []string{"Event", "Message", "Admission"}}
+	server := &admission.Server{C: o.c}
+	for _, event := range objects {
+		message := cluster.String(event.Object, "message")
+		if want[event.GetName()] != message && a.Missing == "" {
+			a.Missing = "The message of " + event.GetName() + " was changed. The policy asks for a mark, not for another message."
+		}
+		delete(want, event.GetName())
+		verdict, err := admit(server, "/erid", event)
+		if err != nil {
+			return answer{}, err
+		}
+		if verdict != "" && a.Missing == "" {
+			a.Missing = "The Event " + event.GetName() + " was refused."
+		}
+		if verdict == "" {
+			verdict = "admitted"
+		}
+		a.Rows = append(a.Rows, []string{event.GetName(), message, verdict})
+	}
+	if len(want) > 0 && a.Missing == "" {
+		a.Missing = "An Event is gone. All three have to be reported."
+	}
+	return a, nil
+}
+
+// admit asks the admission server the way the API server does, and returns
+// why it refused.
+func admit(server *admission.Server, path string, object *cluster.Object) (string, error) {
+	review := admission.Review{APIVersion: "admission.k8s.io/v1", Kind: "AdmissionReview", Request: &admission.Request{
+		UID: "lab", Namespace: namespace, Name: object.GetName(), Operation: "CREATE", Object: object.Object}}
+	body, err := json.Marshal(review)
+	if err != nil {
+		return "", fmt.Errorf("write the review: %w", err)
+	}
+	w := httptest.NewRecorder()
+	server.ServeHTTP(w, httptest.NewRequest(http.MethodPost, path, bytes.NewReader(body)))
+	review = admission.Review{}
+	if err := json.NewDecoder(w.Body).Decode(&review); err != nil || review.Response == nil {
+		return "", fmt.Errorf("the admission server answered %d", w.Code)
+	}
+	if review.Response.Allowed {
+		return "", nil
+	}
+	return fmt.Sprintf("%d %s: %s", review.Response.Status.Code, review.Response.Status.Reason, review.Response.Status.Message), nil
+}
+
+// open says whether one Pod of the lab reaches another.
+func (o *office) open(from, to string) (bool, error) {
+	source, err := o.get("Pod", from)
+	if err != nil {
+		return false, err
+	}
+	target, err := o.get("Pod", to)
+	if err != nil {
+		return false, err
+	}
+	if source == nil || target == nil {
+		return false, fmt.Errorf("the Pods %s and %s have to exist", from, to)
+	}
+	return o.reaches(source, target)
+}
+
+// verdicts adds what the controller wrote about each resource.
+func (o *office) verdicts(a *answer) error {
+	list, err := o.list("SociallySignificantResource")
+	if err != nil {
+		return err
+	}
+	for i := range list {
+		status, reason := condition(&list[i], "Whitelisted")
+		if status == "" {
+			status, reason = "not decided", "not approved"
+		}
+		a.Remarks = append(a.Remarks, "Resource "+list[i].GetName()+": Whitelisted="+status+", "+reason)
+	}
+	return nil
+}
+
+func yes(open bool) string {
+	if open {
+		return "yes"
+	}
+	return "blocked"
+}

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slowing down t.co · RKNetes labs</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="lab.js"></script>
+</head>
+<body data-lab="throttle">
+<nav aria-label="Site"><a href="./">All labs</a><a href="../handbook/">Handbook</a></nav>
+<main>
+<h1>Slowing down t.co</h1>
+<p>A ThrottlePolicy limits the bandwidth of every Pod whose name or domain its pattern matches. The controller writes the limit into an annotation of the Pod, and Cilium enforces it.</p>
+<p>The namespace has four Pods: <code>short-links</code> serves t.co, <code>forum</code> serves reddit.com, and <code>payment-controller</code> and <code>catalog</code> belong to a shop.</p>
+<p><strong>Goal:</strong> only <code>short-links</code> is slowed down.</p>
+<label for="file">The policy</label>
+<textarea id="file" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div class="row"><button type="button" id="try" data-wait disabled>Apply</button><button type="button" id="reset" data-wait disabled>Start over</button></div>
+<div id="result" aria-live="polite"></div>
+<h2>Check</h2>
+<button type="button" id="check" class="main" data-wait disabled>Check my work</button>
+<p id="verdict" role="status">Loading the lab…</p>
+<details><summary>Hint</summary><p>The pattern is a regular expression, matched anywhere in a name. In one, a dot stands for any character, <code>\.</code> for a dot, and <code>^</code> and <code>$</code> for the beginning and the end.</p></details>
+<p><a href="./">All labs</a></p>
+</main>
+</body>
+</html>

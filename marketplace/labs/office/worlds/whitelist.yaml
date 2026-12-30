@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: Pod
+metadata: { name: bank, labels: { app: bank } }
+status: { podIP: 10.42.0.10 }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: payments, labels: { app: payments } }
+status: { podIP: 10.42.0.11 }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: database, labels: { app: database } }
+status: { podIP: 10.42.0.12 }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: sms, labels: { app: sms } }
+status: { podIP: 10.42.0.13 }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: television, labels: { app: television } }
+status: { podIP: 10.42.0.14 }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: smuggler, labels: { app: smuggler } }
+status: { podIP: 10.42.0.15 }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: policy-map, labels: { rknetes.su/managed: "true" } }
+data: { kind: cilium-policy-map, maxEntries: "16384" }
+---
+apiVersion: rknetes.su/v1alpha1
+kind: WhitelistMode
+metadata: { name: mobile }
+spec: { enabled: true, capacityMeasurement: policy-map, reservedEntries: 16381 }

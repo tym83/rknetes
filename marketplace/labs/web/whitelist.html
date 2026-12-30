@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The whitelist · RKNetes labs</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="lab.js"></script>
+</head>
+<body data-lab="whitelist">
+<nav aria-label="Site"><a href="./">All labs</a><a href="../handbook/">Handbook</a></nav>
+<main>
+<h1>The whitelist</h1>
+<p>While a WhitelistMode is on, Pods reach only the resources that were approved as socially significant. The list of dependencies in a resource is recorded, and nobody acts on it.</p>
+<p>A payment goes from <code>bank</code> to <code>payments</code>, and <code>payments</code> needs its <code>database</code> and <code>sms</code>. The approval queue has room for three.</p>
+<p><strong>Goal:</strong> a payment goes through, and <code>smuggler</code> stays unreachable.</p>
+<label for="file">The resources</label>
+<textarea id="file" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div class="row"><button type="button" id="try" data-wait disabled>Apply</button><button type="button" id="reset" data-wait disabled>Start over</button></div>
+<div id="result" aria-live="polite"></div>
+<h2>Check</h2>
+<button type="button" id="check" class="main" data-wait disabled>Check my work</button>
+<p id="verdict" role="status">Loading the lab…</p>
+<details><summary>Hint</summary><p>When a fourth resource is approved, the oldest approval leaves the queue. Resources are as old as their place in the manifest: the first is the oldest.</p></details>
+<p><a href="./">All labs</a></p>
+</main>
+</body>
+</html>
