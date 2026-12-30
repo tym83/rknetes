@@ -1,0 +1,5 @@
+apiVersion: v2
+name: rknetes-rd
+description: Catalog entries for the applications of the RKNetes repository
+type: application
+version: 0.1.0

@@ -1,0 +1,90 @@
+# What this repository shows in the Cozystack catalog. The schema and the icon
+# of an application are not repeated here: tools/gen-appdefs.py takes them from
+# its chart.
+packageSource: rknetes.apps
+variant: default
+artifactNamespace: cozy-system
+
+apps:
+  - component: rknetes
+    kind: Rknetes
+    plural: rkneteses
+    singular: rknetes
+    # The machines install themselves in minutes, so the release does not wait
+    # for them, as with Cozystack's own Kubernetes application.
+    annotations:
+      release.cozystack.io/helm-install-timeout: 20m
+      release.cozystack.io/helm-install-disable-wait: "true"
+    # What the dashboard shows of an installed application.
+    secrets: ["{prefix}{{ .name }}-admin-kubeconfig", "{prefix}{{ .name }}-node-api"]
+    services: ["{prefix}{{ .name }}"]
+    dashboard:
+      singular: RKNetes
+      plural: RKNetes
+      category: Kubernetes Distributions
+      description: A Kubernetes cluster of the RKNetes distribution, kuberoot with Cilium and the lab agencies, on virtual machines that boot its image
+      icon: logos/rknetes.svg
+      tags: [rknetes, kuberoot, kubernetes, cilium, cluster]
+      keysOrder:
+        - [apiVersion]
+        - [kind]
+        - [metadata]
+        - [metadata, name]
+        - [spec, nodes]
+        - [spec, cores]
+        - [spec, memory]
+        - [spec, memoryRequest]
+        - [spec, diskSize]
+        - [spec, storageClass]
+        - [spec, external]
+        - [spec, host]
+        - [spec, nameservers]
+        - [spec, args]
+        - [spec, image]
+        - [spec, provisionerImage]
+
+  - component: rknetes-handbook
+    kind: RknetesHandbook
+    plural: rkneteshandbooks
+    singular: rkneteshandbook
+    services: ["{prefix}{{ .name }}"]
+    ingresses: ["{prefix}{{ .name }}"]
+    dashboard:
+      singular: RKNetes Handbook
+      plural: RKNetes Handbooks
+      category: Kubernetes Distributions
+      description: The documentation of RKNetes, its agencies, its experiments and its installation
+      icon: logos/rknetes-handbook.svg
+      tags: [rknetes, kubernetes, documentation]
+      keysOrder: [[apiVersion], [kind], [metadata], [metadata, name], [spec, replicas], [spec, host], [spec, ingressClassName], [spec, image]]
+
+  - component: rknetes-lab
+    kind: RknetesLab
+    plural: rkneteslabs
+    singular: rkneteslab
+    services: ["{prefix}{{ .name }}"]
+    ingresses: ["{prefix}{{ .name }}"]
+    dashboard:
+      singular: RKNetes Lab
+      plural: RKNetes Labs
+      category: Kubernetes Distributions
+      description: Five exercises that run the controllers and the admission server of RKNetes in the browser
+      icon: logos/rknetes-lab.svg
+      tags: [rknetes, kubernetes, education]
+      keysOrder: [[apiVersion], [kind], [metadata], [metadata, name], [spec, replicas], [spec, host], [spec, ingressClassName], [spec, image]]
+
+  - component: rknetes-workbench
+    makesReleases: true
+    kind: RknetesWorkbench
+    plural: rknetesworkbenches
+    singular: rknetesworkbench
+    secrets: ["{prefix}{{ .name }}-cluster-admin-kubeconfig"]
+    services: ["{prefix}{{ .name }}-cluster", "{prefix}{{ .name }}-handbook", "{prefix}{{ .name }}-lab"]
+    dashboard:
+      singular: RKNetes Workbench
+      plural: RKNetes Workbenches
+      category: Kubernetes Distributions
+      description: An RKNetes cluster with its handbook and labs, ordered as one application
+      icon: logos/rknetes-workbench.svg
+      tags: [rknetes, kubernetes, cluster, education]
+      keysOrder: [[apiVersion], [kind], [metadata], [metadata, name], [spec, cluster], [spec, nodes], [spec, storageClass], [spec, handbook], [spec, handbookHost], [spec, lab], [spec, labHost], [spec, ingressClassName], [spec, artifactPrefix], [spec, artifactNamespace]]

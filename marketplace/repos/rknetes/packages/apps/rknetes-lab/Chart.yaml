@@ -1,0 +1,9 @@
+apiVersion: v2
+name: rknetes-lab
+description: Five exercises that run the controllers and the admission server of RKNetes in the browser
+icon: /logos/rknetes-lab.svg
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+annotations:
+  rknetes.su/start: /lab/
