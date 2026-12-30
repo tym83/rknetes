@@ -22,7 +22,7 @@ The images are for x86-64 processors, except those of the handbook, the labs and
 - Cozystack 1.7.1 or later, the first release whose `cozypkg` checks the signature of a repository.
 - For connecting it, administrator access to the Cozystack cluster, and the command `flux`, which `cozypkg` calls. The [Flux documentation](https://fluxcd.io/flux/installation/#install-the-flux-cli) says how to install it. For ordering, the kubeconfig of a tenant or the role `super-admin` in it. The role `admin` covers only the applications that come with Cozystack.
 - For a cluster, virtual machines in Cozystack. A node requests 2 GiB of memory unless you change `memoryRequest`, and may use 4 GiB. It takes no volume unless you choose a storage class; its disk then lies on the host that runs it, 20 GiB at most.
-- Access from the nodes to the internet: they pull images from docker.io, quay.io, registry.k8s.io and ghcr.io, and ask the DNS servers 1.1.1.1 and 8.8.8.8 unless you name others in `nameservers`.
+- Access from the nodes to the internet: they pull images from docker.io, quay.io, registry.k8s.io and ghcr.io, get add-ons such as CoreDNS from kuberoot-dev.github.io, and ask the DNS servers 1.1.1.1 and 8.8.8.8 unless you name others in `nameservers`.
 
 ### Get cozypkg
 
@@ -242,7 +242,7 @@ kubectl -n tenant-example logs deployment/rknetes-demo-provisioner
 
 **A restriction does nothing.** The agencies act only in namespaces with the label `rknetes.su/lab=true`. A ThrottlePolicy also needs the two Pods to be on different nodes.
 
-**`kubectl exec` is refused with `CallsRestricted`.** That is a CallRestriction in this namespace, and it works as designed. Delete it, or go through the [MAX gateway](docs/design.md).
+**`kubectl exec` is refused with `Звонки ограничены`, "calls are restricted".** That is a CallRestriction in this namespace, and it works as designed. Delete it, or go through the [MAX gateway](docs/design.md).
 
 **The cluster is empty after a restart.** A single node without a `storageClass` gets a new disk with every new instance of its virtual machine. [What happens to the data](marketplace/repos/rknetes/packages/apps/rknetes/README.md#what-happens-to-the-data) says how to avoid it.
 

@@ -35,7 +35,15 @@ YAML
 kubectl -n demo exec client -- date
 ```
 
-The last command is refused with status 451, `CallsRestricted`. The same Pods are listed under their domestic name:
+The last command is refused:
+
+```text
+error: unable to upgrade connection: admission webhook "calls.rknetes.su" denied the request: Звонки ограничены для борьбы с мошенниками; подайте обращение через МАКС
+```
+
+The message says that calls are restricted to fight fraudsters, and that you may file an appeal through MAX. `kubectl -n demo delete callrestriction fraud` ends the restriction.
+
+The same Pods are listed under their domestic name:
 
 ```bash
 kubectl get стручки --all-namespaces

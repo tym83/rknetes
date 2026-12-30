@@ -124,7 +124,9 @@ first() {
     return 1
   fi
   echo "${said}"
-  [[ "${said}" == *CallsRestricted* ]]
+  [[ "${said}" == *"Звонки ограничены"* ]]
+  k -n demo delete callrestriction fraud
+  k -n demo exec client -- date
   k delete namespace demo --wait=false
 }
 
