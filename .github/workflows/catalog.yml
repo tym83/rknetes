@@ -1,0 +1,21 @@
+name: catalog
+
+# The Cozystack catalog in marketplace/, and the node image that it boots.
+on:
+  pull_request:
+  push:
+    branches: [main, 'feat/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node:
+    uses: ./.github/workflows/node.yml
+    with:
+      version: v0.1.0
+      reuse: true

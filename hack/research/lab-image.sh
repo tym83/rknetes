@@ -34,7 +34,7 @@ for name in ['openvpn','wg','iodine','iodined','ptunnel-ng','ip','ifconfig','rou
 shutil.copytree('/usr/lib/python3.11',root/'usr/lib/python3.11',dirs_exist_ok=True)
 for extension in Path('/usr/lib/python3.11').rglob('*.so'):binary(str(extension))
 for name in ['xray','wireguard-go']:copy('/work/out/tools/'+name,'/usr/local/bin/'+name)
-native=Path('/work/sbom-roots')/os.environ['RK_BASE_ROOTFS_SHA']/'usr/bin'
+native=Path(os.environ['RK_NATIVE_ROOT'])/'usr/bin'
 for name in ['containerd','ctr','runc','etcd','etcdutl']:binary(str(native/name),'/usr/local/bin/'+name)
 copy('/work/bin/helm','/usr/local/bin/helm')
 copy('/work/bin/crane','/usr/local/bin/crane')
@@ -49,11 +49,16 @@ with tarfile.open('/work/lab-image/tools.tar','w') as out:
 PY
 base=sha256:c67e92c8099ba22853ab4cfda7cfb494d253d6012ca82dee98ba8976772af018
 printf 'debian:bookworm-slim@%s\n' "$base" > /work/evidence/tunnel-build/base-image.txt
-tag=10.244.8.11:5000/rknetes-lab-tools:1
-crane append --platform linux/amd64 --insecure -b "debian:bookworm-slim@$base" -f /work/lab-image/tools.tar -t "$tag" >/work/evidence/tunnel-build/push.log 2>&1
-digest=$(crane digest --insecure "$tag")
-printf '10.244.8.11:5000/rknetes-lab-tools@%s\n' "$digest" > /work/out/tools/lab-image.ref
-crane pull --insecure --platform linux/amd64 --format tarball "$tag" /work/out/tools/lab-image.tar
+# RK_LAB_IMAGE_TAG pushes somewhere else than the tenant's registry, and
+# RK_LAB_IMAGE_NAME is the name by which clusters pull that image.
+tag=${RK_LAB_IMAGE_TAG:-10.244.8.11:5000/rknetes-lab-tools:1}
+name=${RK_LAB_IMAGE_NAME:-${tag%:*}}
+insecure=()
+if [[ -z "${RK_LAB_IMAGE_TAG:-}" || "${INSECURE:-}" == yes ]]; then insecure=(--insecure); fi
+crane append --platform linux/amd64 "${insecure[@]}" -b "debian:bookworm-slim@$base" -f /work/lab-image/tools.tar -t "$tag" >/work/evidence/tunnel-build/push.log 2>&1
+digest=$(crane digest "${insecure[@]}" "$tag")
+printf '%s@%s\n' "$name" "$digest" > /work/out/tools/lab-image.ref
+crane pull "${insecure[@]}" --platform linux/amd64 --format tarball "$tag" /work/out/tools/lab-image.tar
 sha256sum /work/out/tools/lab-image.tar > /work/evidence/tunnel-build/image-archive.sha256
 cp /work/out/tools/lab-image.ref /work/evidence/tunnel-build/
-echo 'PASS: lab protocol/runtime image built and stored only in the private tenant registry'
+echo "PASS: lab protocol/runtime image built and stored as $tag"

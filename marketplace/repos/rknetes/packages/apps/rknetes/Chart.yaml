@@ -1,0 +1,7 @@
+apiVersion: v2
+name: rknetes
+description: The RKNetes distribution, kuberoot with Cilium and the lab agencies, on virtual machines that boot its own image
+icon: /logos/rknetes.svg
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
