@@ -1,0 +1,47 @@
+##
+## @section Size
+##
+
+## @param {int} nodes=1 - Number of nodes: 1, or 3 for a cluster that survives the loss of one. Throttling shows only between Pods on different nodes. Set it before the first installation.
+nodes: 1
+
+## @param {int} cores=2 - vCPUs of each node.
+cores: 2
+
+## @param {string} memory=4Gi - Memory of each node, at least 3Gi.
+memory: 4Gi
+
+## @param {string} [memoryRequest] - Memory the host sets aside for a node; empty means all of it. Less lets more nodes fit on a busy host, which may then run out of memory and stop some of them.
+memoryRequest: 2Gi
+
+## @param {string} diskSize=20Gi - Disk of each node, at least 16Gi.
+diskSize: 20Gi
+
+## @param {string} [storageClass] - StorageClass of a persistent disk, for a single node. Empty means a disk that lasts as long as the virtual machine instance: a reboot from inside keeps it, a restart from the dashboard, an eviction or a failed host erases it. Three nodes rebuild one that lost its disk; a single node starts empty.
+storageClass: ""
+
+##
+## @section Access
+##
+
+## @param {bool} external=false - Publish the Kubernetes API outside Cozystack through a LoadBalancer Service.
+external: false
+
+## @param {string} [host] - Name or IP address by which the API is reached from outside. It goes into the API server's certificate, so set it before the first installation. Empty means the load balancer's address, if external is on.
+host: ""
+
+##
+## @section Advanced
+##
+
+## @param {[]string} nameservers - DNS servers of the nodes. The resolver of the surrounding cluster often lies in the Service range of the new one, 10.96.0.0/12, where nodes can't reach it.
+nameservers: [1.1.1.1, 8.8.8.8]
+
+## @param {[]string} args - More kernel arguments for the nodes, such as `kuberoot.registry-mirror=docker.io=https://hub-cache.example`.
+args: []
+
+## @param {string} image - Boot image of the nodes: a containerDisk with the media of RKNetes.
+image: ghcr.io/tym83/rknetes/node:v0.1.0
+
+## @param {string} provisionerImage - Image of the controller that installs the nodes and joins them.
+provisionerImage: ghcr.io/tym83/rknetes/provisioner:v0.1.0

@@ -1,0 +1,5 @@
+{{- include "rknetes.check" . }}
+{{- range $i := until (int .Values.nodes) }}
+---
+{{ include "rknetes.machine" (dict "root" $ "name" (printf "%s-%d" $.Release.Name $i)) }}
+{{- end }}

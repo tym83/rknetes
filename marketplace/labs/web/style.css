@@ -1,0 +1,36 @@
+:root {
+  color-scheme: light dark;
+  --ink: #16202b; --paper: #fdfdfb; --dim: #56616d; --line: #c4ccd4;
+  --accent: #1f5b94; --good: #1d6b3a; --bad: #a3261d; --field: #f0f3f6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e6ebf0; --paper: #12171d; --dim: #a0abb6; --line: #3a4651;
+    --accent: #8fc1f0; --good: #86d3a0; --bad: #ff9d92; --field: #1c242c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 52rem; padding: 1rem 1rem 4rem; background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+a { color: var(--accent); overflow-wrap: anywhere; }
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 1.5rem 0 .75rem; }
+h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
+nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+nav a { padding: .35rem 0; }
+code, pre, textarea { font: .875rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0; }
+button, input, select { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid var(--line); border-radius: .3rem; background: var(--field); padding: .35rem .8rem; max-width: 100%; }
+button { cursor: pointer; }
+button.main { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+textarea { width: 100%; min-height: 16rem; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: .3rem; padding: .6rem; resize: vertical; tab-size: 2; }
+label { display: block; margin: .75rem 0 .25rem; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+.wide { overflow-x: auto; }
+table { border-collapse: collapse; margin: .5rem 0; min-width: 60%; }
+th, td { text-align: left; padding: .35rem 1rem .35rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+#verdict { min-height: 1.6rem; font-weight: 600; margin: .5rem 0; }
+.remark { margin: .25rem 0; overflow-wrap: anywhere; }
+summary { cursor: pointer; padding: .35rem 0; }

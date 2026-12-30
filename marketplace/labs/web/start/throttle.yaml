@@ -1,0 +1,7 @@
+apiVersion: rknetes.su/v1alpha1
+kind: ThrottlePolicy
+metadata: { name: twitter }
+spec:
+  pattern: t.co
+  bandwidth: 256k
+  mode: Замедление

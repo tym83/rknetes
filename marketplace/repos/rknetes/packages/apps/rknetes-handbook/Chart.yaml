@@ -1,0 +1,9 @@
+apiVersion: v2
+name: rknetes-handbook
+description: The documentation of RKNetes, served next to the application
+icon: /logos/rknetes-handbook.svg
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+annotations:
+  rknetes.su/start: /handbook/

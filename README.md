@@ -8,6 +8,8 @@ The native build runs `eo-server`, `gosplan` and `uchastkovy`. An unchanged upst
 
 The stand uses one workshop Tenant, `tenant-root/rknetes`, containing a builder and three kuberoot VMs. Compilation runs in that builder. Censorship experiments act only on explicitly labelled lab namespaces inside the nested cluster. The workshop control plane and other tenants are outside the experiment.
 
+[The installation guide](INSTALL.md) gives you a cluster of your own, in Cozystack or on any Kubernetes with KubeVirt, and the browser labs. The rest of this page is about the stand on which the project was developed.
+
 Start with [stand operations](docs/stand.md), [design](docs/design.md), [measured evidence](docs/evidence.md) and the [specification acceptance record](BACKLOG.md). The [registry application templates](docs/registry/README.md) describe the product's actual origins and leave rights-holder facts blank. Nothing has been submitted or published.
 
 ```bash

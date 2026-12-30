@@ -1,0 +1,38 @@
+# The RKNetes catalog repository: clusters of the distribution, the handbook,
+# the labs, and a workbench that orders the three at once. One OCI artifact with
+# one tag, because the parts are built and tested together.
+#
+# There is one variant. An artifact is named <source>-<variant>-<component>,
+# and the ApplicationDefinitions refer to these names.
+apiVersion: cozystack.io/v1alpha1
+kind: PackageSource
+metadata:
+  name: rknetes.apps
+spec:
+  sourceRef:
+    kind: OCIRepository
+    name: rknetes-apps
+    namespace: cozy-system
+    path: /
+  variants:
+    - name: default
+      dependsOn:
+        # Brings the ApplicationDefinition CRD that rknetes-rd fills.
+        - cozystack.cozystack-engine
+      components:
+        # Without an install block a component is published as an artifact and
+        # not installed: tenants order the applications from the catalog.
+        - name: rknetes
+          path: apps/rknetes
+        - name: rknetes-handbook
+          path: apps/rknetes-handbook
+        - name: rknetes-lab
+          path: apps/rknetes-lab
+        - name: rknetes-workbench
+          path: apps/rknetes-workbench
+        # The catalog entries are installed once, for the whole platform.
+        - name: rknetes-rd
+          path: system/rknetes-rd
+          install:
+            namespace: cozy-system
+            releaseName: rknetes-rd

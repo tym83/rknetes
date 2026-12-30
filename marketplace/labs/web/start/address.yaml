@@ -1,0 +1,14 @@
+apiVersion: rknetes.su/v1alpha1
+kind: ReestrEntry
+metadata: { name: telegram }
+spec:
+  podName: telegram
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: payment-api
+  labels: { app: payment-api }
+  annotations: {}
+spec:
+  containers: [{ name: web, image: "registry.lab/payment-api:3" }]

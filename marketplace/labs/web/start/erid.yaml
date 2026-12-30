@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Event
+metadata:
+  name: pulled
+involvedObject: { apiVersion: v1, kind: Pod, name: postgres }
+reason: Pulled
+message: Successfully pulled image "postgres:17"
+type: Normal
+---
+apiVersion: v1
+kind: Event
+metadata:
+  name: started
+involvedObject: { apiVersion: v1, kind: Pod, name: postgres }
+reason: Started
+message: Started container postgres
+type: Normal
+---
+apiVersion: v1
+kind: Event
+metadata:
+  name: backoff
+involvedObject: { apiVersion: v1, kind: Pod, name: postgres }
+reason: BackOff
+message: Back-off restarting failed container postgres
+type: Warning

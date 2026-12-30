@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Pod
+metadata: { name: client, labels: { app: client } }
+status: { podIP: 10.42.0.10 }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: telegram, labels: { app: telegram } }
+status: { podIP: 10.42.0.17 }

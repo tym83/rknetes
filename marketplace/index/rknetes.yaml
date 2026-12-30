@@ -1,0 +1,16 @@
+# Entry for the Cozystack community index. The set of fields is fixed
+# (cmd/cozypkg/cmd/index.go).
+name: rknetes
+ociRef: oci://ghcr.io/tym83/rknetes/catalog
+version: v0.1.0
+description: The RKNetes distribution, kuberoot and Cilium with agencies that turn network regulation satire into measurable Kubernetes failures, a handbook and browser labs
+homepage: https://github.com/tym83/rknetes
+maintainer: tym83
+tags:
+  - kubernetes
+  - distribution
+  - cilium
+  - education
+signing:
+  identity: https://github.com/tym83/rknetes/.github/workflows/publish.yml@refs/heads/main
+  issuer: https://token.actions.githubusercontent.com

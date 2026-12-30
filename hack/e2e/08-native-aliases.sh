@@ -41,10 +41,13 @@ path=pathlib.Path('/host/var/log/rknetes-audit.json')
 if path.is_file():
  records=[json.loads(line) for line in path.read_text().splitlines()]
  matches=[r for r in records if r.get('objectRef',{}).get('namespace')=='lab-native-aliases' and r.get('annotations',{}).get('rknetes.su/terminology')=='использование иностранной терминологии']
- assert len(matches)>=2,matches
- print('PASS: native audit annotated Pod lists from both client spellings; records=',len(matches))
+ print('terminology-records:',len(matches))
 else:print('Worker has no control-plane audit log')
 PY
-done
+done | tee /tmp/rknet-aliases.out
+# Each control plane logs the requests that it served itself.
+records=$(awk '$1 == "terminology-records:" { n += $2 } END { print n + 0 }' /tmp/rknet-aliases.out)
+[[ "$records" -ge 2 ]] || { echo "the audit logs of all nodes hold $records annotated Pod lists, expected both client spellings" >&2; exit 1; }
+echo "Native audit annotated Pod lists from both client spellings: $records records"
 k -n "$NS" delete daemonset inspect --wait=true
 echo 'PASS: all component aliases executed on every native node and terminology reached the real audit log'
