@@ -32,7 +32,7 @@ func ask(t *testing.T, lab string, changes ...change) answer {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := respond(string(raw))
+	out, err := respond(t.Context(), string(raw))
 	if err != nil {
 		t.Fatalf("%s: %v", lab, err)
 	}
@@ -93,11 +93,11 @@ func TestRefusals(t *testing.T) {
 		"an unknown kind":       "apiVersion: v1\nkind: Secret\nmetadata: { name: x }\n",
 	} {
 		raw, _ := json.Marshal(request{"throttle", file})
-		if out, err := respond(string(raw)); err == nil {
+		if out, err := respond(t.Context(), string(raw)); err == nil {
 			t.Errorf("%s was accepted: %s", name, out)
 		}
 	}
-	if _, err := respond(`{"lab":"no"}`); err == nil {
+	if _, err := respond(t.Context(), `{"lab":"no"}`); err == nil {
 		t.Error("an unknown lab was accepted")
 	}
 }

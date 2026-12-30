@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"log"
@@ -16,7 +17,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	out, err := respond(string(in))
+	out, err := respond(context.Background(), string(in))
 	if err != nil {
 		log.Fatal(err)
 	}

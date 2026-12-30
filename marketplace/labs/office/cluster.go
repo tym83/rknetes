@@ -82,33 +82,37 @@ func parse(manifest string) ([]*cluster.Object, error) {
 
 // create makes objects as kubectl does, one after the other: each is a second
 // younger than the one before.
-func (o *office) create(objects ...*cluster.Object) error {
+func (o *office) create(ctx context.Context, objects ...*cluster.Object) error {
 	for _, object := range objects {
 		o.made++
 		object.SetCreationTimestamp(metav1.NewTime(o.start.Add(time.Duration(o.made) * time.Second)))
 		object.SetUID(types.UID(fmt.Sprintf("uid-%d", o.made)))
-		if _, err := o.c.R(resources[object.GetKind()], namespace).Create(context.Background(), object, metav1.CreateOptions{}); err != nil {
+		if _, err := o.c.R(resources[object.GetKind()], namespace).Create(ctx, object, metav1.CreateOptions{}); err != nil {
 			return fmt.Errorf("create %s %s: %w", object.GetKind(), object.GetName(), err)
 		}
 	}
 	return nil
 }
 
-func (o *office) apply(manifest string) error {
+func (o *office) apply(ctx context.Context, manifest string) error {
 	objects, err := parse(manifest)
 	if err != nil {
 		return err
 	}
-	return o.create(objects...)
+	return o.create(ctx, objects...)
 }
 
-func (o *office) list(kind string) ([]cluster.Object, error) {
-	return o.c.List(context.Background(), resources[kind], namespace)
+func (o *office) list(ctx context.Context, kind string) ([]cluster.Object, error) {
+	objects, err := o.c.List(ctx, resources[kind], namespace)
+	if err != nil {
+		return nil, fmt.Errorf("list %s: %w", resources[kind], err)
+	}
+	return objects, nil
 }
 
 // get returns nil when there is no such object.
-func (o *office) get(kind, name string) (*cluster.Object, error) {
-	object, err := o.c.R(resources[kind], namespace).Get(context.Background(), name, metav1.GetOptions{})
+func (o *office) get(ctx context.Context, kind, name string) (*cluster.Object, error) {
+	object, err := o.c.R(resources[kind], namespace).Get(ctx, name, metav1.GetOptions{})
 	if apierrors.IsNotFound(err) {
 		return nil, nil
 	}

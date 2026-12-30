@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/netip"
 
 	"rknetes.su/rknetes/pkg/cluster"
@@ -9,8 +10,8 @@ import (
 // reaches says whether a Pod may open a connection to another under the
 // CiliumNetworkPolicies of the namespace. It reads the parts that RKNetes's
 // controllers write: egress rules by labels, and denials by labels or address.
-func (o *office) reaches(from, to *cluster.Object) (bool, error) {
-	policies, err := o.list("CiliumNetworkPolicy")
+func (o *office) reaches(ctx context.Context, from, to *cluster.Object) (bool, error) {
+	policies, err := o.list(ctx, "CiliumNetworkPolicy")
 	if err != nil {
 		return false, err
 	}

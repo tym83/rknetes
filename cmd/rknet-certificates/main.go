@@ -33,10 +33,7 @@ const (
 )
 
 func main() {
-	ctx, stop := context.WithTimeout(context.Background(), time.Minute)
-	defer stop()
-	if err := run(ctx); err != nil {
-		stop()
+	if err := run(context.Background()); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -45,6 +42,8 @@ func main() {
 const admissionService = "rknet-admission"
 
 func run(ctx context.Context) error {
+	ctx, stop := context.WithTimeout(ctx, time.Minute)
+	defer stop()
 	c, err := cluster.New("", "")
 	if err != nil {
 		return fmt.Errorf("connect to the cluster: %w", err)
