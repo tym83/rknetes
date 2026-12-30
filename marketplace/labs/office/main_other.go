@@ -20,5 +20,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println(out)
+	if _, err := fmt.Fprintln(os.Stdout, out); err != nil {
+		log.Fatal(err)
+	}
 }

@@ -8,6 +8,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -104,7 +105,7 @@ func throttle(manifest string) (answer, error) {
 	if err := o.r.Throttle(context.Background(), namespace); err != nil {
 		return answer{}, fmt.Errorf("the controller: %w", err)
 	}
-	pods, err := o.list("Pod")
+	pods, err := o.list(podKind)
 	if err != nil {
 		return answer{}, err
 	}
@@ -173,7 +174,7 @@ func whitelist(manifest string) (answer, error) {
 
 // integrity: one endpoint that is not the resource's own closes all of it.
 func integrity(manifest string) (answer, error) {
-	o, objects, err := world(integrityWorld, manifest, "SociallySignificantResource", "Pod", "EndpointSlice")
+	o, objects, err := world(integrityWorld, manifest, "SociallySignificantResource", podKind, "EndpointSlice")
 	if err != nil {
 		return answer{}, err
 	}
@@ -214,41 +215,57 @@ func integrity(manifest string) (answer, error) {
 	return a, nil
 }
 
-// address: the registry blocks an address, and the address outlives its Pod.
-func address(manifest string) (answer, error) {
-	o, objects, err := world(addressWorld, manifest, "ReestrEntry", "Pod")
-	if err != nil {
-		return answer{}, err
-	}
-	ctx := context.Background()
-	// Yesterday: the entry was made for telegram, and the controller saw it.
+// reuseAddress plays yesterday: the entry was made for telegram and the
+// controller saw it, then telegram went and its address became free.
+func (o *office) reuseAddress(ctx context.Context) error {
 	entry := cluster.NewObject("rknetes.su/v1alpha1", "ReestrEntry", namespace, "telegram", cluster.Map{"podName": "telegram"})
 	if err := o.create(entry); err != nil {
-		return answer{}, err
+		return err
 	}
 	if err := o.r.Reestr(ctx, namespace); err != nil {
-		return answer{}, fmt.Errorf("the controller: %w", err)
+		return fmt.Errorf("the controller: %w", err)
 	}
-	// Then telegram went, and payment-api was given its address.
 	if err := o.c.R("pods", namespace).Delete(ctx, "telegram", metav1.DeleteOptions{}); err != nil {
-		return answer{}, fmt.Errorf("delete telegram: %w", err)
+		return fmt.Errorf("delete telegram: %w", err)
 	}
+	return nil
+}
+
+// applyToAddress applies the manifest and gives its Pod the address that
+// telegram had.
+func (o *office) applyToAddress(ctx context.Context, objects []*cluster.Object) error {
 	seen := map[string]bool{}
 	for _, object := range objects {
 		seen[object.GetKind()+"/"+object.GetName()] = true
-		if object.GetKind() == "Pod" {
+		if object.GetKind() == podKind {
 			object.Object["status"] = cluster.Map{"podIP": "10.42.0.17"}
 			if err := o.create(object); err != nil {
-				return answer{}, err
+				return err
 			}
 			continue
 		}
 		if err := o.c.Patch(ctx, "reestrentries", namespace, object.GetName(), cluster.Map{"spec": object.Object["spec"]}); err != nil {
-			return answer{}, fmt.Errorf("apply the entry: %w", err)
+			return fmt.Errorf("apply the entry: %w", err)
 		}
 	}
 	if !seen["Pod/payment-api"] || !seen["ReestrEntry/telegram"] || len(seen) != 2 {
-		return answer{}, fmt.Errorf("the manifest has to hold the entry telegram and the Pod payment-api")
+		return errors.New("the manifest has to hold the entry telegram and the Pod payment-api")
+	}
+	return nil
+}
+
+// address: the registry blocks an address, and the address outlives its Pod.
+func address(manifest string) (answer, error) {
+	o, objects, err := world(addressWorld, manifest, "ReestrEntry", podKind)
+	if err != nil {
+		return answer{}, err
+	}
+	ctx := context.Background()
+	if err := o.reuseAddress(ctx); err != nil {
+		return answer{}, err
+	}
+	if err := o.applyToAddress(ctx, objects); err != nil {
+		return answer{}, err
 	}
 	for range 2 { // the second look is of what the first one wrote
 		if err := o.r.Reestr(ctx, namespace); err != nil {
@@ -260,7 +277,7 @@ func address(manifest string) (answer, error) {
 		return answer{}, err
 	}
 	a := answer{Head: []string{"Connection", "Reachable"}, Rows: [][]string{{"client calls payment-api, 10.42.0.17", yes(open)}}}
-	pod, err := o.get("Pod", "payment-api")
+	pod, err := o.get(podKind, "payment-api")
 	if err != nil {
 		return answer{}, err
 	}
@@ -338,11 +355,11 @@ func admit(server *admission.Server, path string, object *cluster.Object) (strin
 
 // open says whether one Pod of the lab reaches another.
 func (o *office) open(from, to string) (bool, error) {
-	source, err := o.get("Pod", from)
+	source, err := o.get(podKind, from)
 	if err != nil {
 		return false, err
 	}
-	target, err := o.get("Pod", to)
+	target, err := o.get(podKind, to)
 	if err != nil {
 		return false, err
 	}

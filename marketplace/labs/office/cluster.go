@@ -20,11 +20,14 @@ import (
 	"rknetes.su/rknetes/pkg/controller"
 )
 
-const namespace = "lab"
+const (
+	namespace = "lab"
+	podKind   = "Pod"
+)
 
 // resources are the kinds a lab may hold and what the API calls them.
 var resources = map[string]string{
-	"Pod": "pods", "Service": "services", "Event": "events", "ConfigMap": "configmaps", "Node": "nodes",
+	podKind: "pods", "Service": "services", "Event": "events", "ConfigMap": "configmaps", "Node": "nodes",
 	"EndpointSlice": "endpointslices", "CiliumNetworkPolicy": "ciliumnetworkpolicies",
 	"ReestrEntry": "reestrentries", "ThrottlePolicy": "throttlepolicies", "WhitelistMode": "whitelistmodes",
 	"SociallySignificantResource": "sociallysignificantresources", "AdvertisingPolicy": "advertisingpolicies",

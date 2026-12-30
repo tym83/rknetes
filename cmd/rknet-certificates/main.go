@@ -41,6 +41,9 @@ func main() {
 	}
 }
 
+// admissionService is the Service whose certificate the API server has to trust.
+const admissionService = "rknet-admission"
+
 func run(ctx context.Context) error {
 	c, err := cluster.New("", "")
 	if err != nil {
@@ -50,12 +53,12 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("check the cluster: %w", err)
 	}
 	var ca string
-	for _, service := range []string{"rknet-admission", "maxlet", "watch-office"} {
+	for _, service := range []string{admissionService, "maxlet", "watch-office"} {
 		certificate, err := ensure(ctx, c, service)
 		if err != nil {
 			return err
 		}
-		if service == "rknet-admission" {
+		if service == admissionService {
 			ca = certificate
 		}
 	}
@@ -70,7 +73,7 @@ func run(ctx context.Context) error {
 // secretName follows hack/stand/install.sh: the admission Service is the only
 // one whose Secret has another name.
 func secretName(service string) string {
-	if service == "rknet-admission" {
+	if service == admissionService {
 		return "admission-tls"
 	}
 	return service + "-tls"
