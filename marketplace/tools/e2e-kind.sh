@@ -7,11 +7,16 @@
 #   e2e-kind.sh host <images>     the cluster, KubeVirt and the images of node.yml
 #   e2e-kind.sh order <nodes>     installs the application, waits for the agencies
 #   e2e-kind.sh tour <nodes>      the tests
+#   e2e-kind.sh first             what the application's README does first
+#   e2e-kind.sh restart <nodes>   replaces the machine that founded the cluster
 #   e2e-kind.sh logs <directory>  what is worth reading after a failure
+#
+# With STORAGE_CLASS the disk of a single node is a volume of that class.
 set -euo pipefail
 
 KIND_VERSION=v0.33.0
 KUBEVIRT_VERSION=v1.9.0
+CDI_VERSION=v1.67.0
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 outer="kind-rknetes"
 export RKNETES_KUBECONFIG=/work/kube/rknetes.conf RK_BINARY_URL=http://10.96.0.80
@@ -55,6 +60,11 @@ host() {
   o apply -f "https://github.com/kubevirt/kubevirt/releases/download/${KUBEVIRT_VERSION}/kubevirt-operator.yaml"
   o apply -f "https://github.com/kubevirt/kubevirt/releases/download/${KUBEVIRT_VERSION}/kubevirt-cr.yaml"
   o -n kubevirt wait kubevirt/kubevirt --for=condition=Available --timeout=15m
+  if [ -n "${STORAGE_CLASS:-}" ]; then
+    o apply -f "https://github.com/kubevirt/containerized-data-importer/releases/download/${CDI_VERSION}/cdi-operator.yaml"
+    o apply -f "https://github.com/kubevirt/containerized-data-importer/releases/download/${CDI_VERSION}/cdi-cr.yaml"
+    o wait cdi/cdi --for=condition=Available --timeout=10m
+  fi
   df -h /
 }
 
@@ -72,7 +82,7 @@ order() {
   mirror="$(docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' registry)"
   helm --kube-context "${outer}" upgrade --install demo "${root}/marketplace/repos/rknetes/packages/apps/rknetes" \
     --namespace rknetes --create-namespace \
-    --set "nodes=${nodes},image=docker.io/rknetes/node:build,provisionerImage=docker.io/rknetes/provisioner:build" \
+    --set "nodes=${nodes},image=docker.io/rknetes/node:build,provisionerImage=docker.io/rknetes/provisioner:build,storageClass=${STORAGE_CLASS:-}" \
     --set "args[0]=kuberoot.registry-mirror=ghcr.io=http://${mirror}:5000" | grep STATUS
   wait_for 1200 o -n rknetes get secret demo-admin-kubeconfig
   say "the API answers $((SECONDS - start)) s after the order"
@@ -95,6 +105,54 @@ order() {
   wait_for 600 no_pod_pending
   say "the agencies work after $((SECONDS - start)) s"
   k get стручки -A
+}
+
+first() {
+  local readme="${root}/marketplace/repos/rknetes/packages/apps/rknetes/README.md" work said
+  work="$(mktemp -d)"
+  cp "${RKNETES_KUBECONFIG}" "${work}/rknetes.conf"
+  # The first block of commands in "Use it", as a reader would paste it.
+  awk '/^## Use it/ { on = 1 } on && /^```$/ && code { exit } code; on && /^```bash$/ { code = 1 }' "${readme}" >"${work}/commands.sh"
+  grep -q CallRestriction "${work}/commands.sh"
+  # The commands before the last have to work, and the last has to be refused.
+  sed '$d' "${work}/commands.sh" >"${work}/before.sh"
+  (cd "${work}" && bash -euxo pipefail before.sh)
+  sleep 5
+  if said="$(cd "${work}" && KUBECONFIG="${work}/rknetes.conf" bash -c "$(tail -n 1 commands.sh)" 2>&1)"; then
+    echo "exec was not refused: ${said}" >&2
+    return 1
+  fi
+  echo "${said}"
+  [[ "${said}" == *CallsRestricted* ]]
+  k delete namespace demo --wait=false
+}
+
+serving() { [ "$(o -n rknetes get endpointslices -l kubernetes.io/service-name=demo -o json | python3 -c 'import json, sys; print(sum(e.get("conditions", {}).get("ready") is not False for s in json.load(sys.stdin)["items"] for e in s["endpoints"] or []))')" = "$1" ]; }
+
+# Without a volume the new instance has an empty disk and joins the other two;
+# with one it finds its cluster on it.
+restart() {
+  local nodes="${1:?say how many nodes}" start uid
+  k create configmap marker --from-literal=kept=yes
+  uid="$(o -n rknetes get vmi demo-0 -o jsonpath='{.metadata.uid}')"
+  start="${SECONDS}"
+  o -n rknetes delete vmi demo-0 --wait=true
+  wait_for 120 serving "$((nodes - 1))"
+  if [ "${nodes}" != 1 ]; then
+    wait_for 60 k get configmap marker
+    say "the other nodes answer without it"
+  fi
+  wait_for 1200 serving "${nodes}"
+  say "it serves again after $((SECONDS - start)) s"
+  [ "$(o -n rknetes get vmi demo-0 -o jsonpath='{.metadata.uid}')" != "${uid}" ]
+  wait_for 300 k get configmap marker
+  wait_for 600 all_ready "${nodes}"
+  local kind
+  for kind in deployment/release deployment/rknet-controller deployment/rknet-admission daemonset/maxlet daemonset/tspu; do
+    k -n rknet-system rollout status "${kind}" --timeout=10m --request-timeout=0
+  done
+  say "nodes and agencies are back after $((SECONDS - start)) s"
+  k get nodes -o wide
 }
 
 tour() {
@@ -129,6 +187,6 @@ logs() {
 }
 
 case "${1:-}" in
-  host | order | tour | logs) "$@" ;;
-  *) sed -n '2,11s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+  host | order | first | tour | restart | logs) "$@" ;;
+  *) sed -n '2,15s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

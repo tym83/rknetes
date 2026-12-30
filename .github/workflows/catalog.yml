@@ -1,6 +1,8 @@
 name: catalog
 
-# The Cozystack catalog in marketplace/, and the node image that it boots.
+# The Cozystack catalog in marketplace/: its charts and entries, the handbook,
+# the labs, each solved rightly and wrongly in a browser, and the node image,
+# which is built and booted.
 on:
   pull_request:
   push:
@@ -13,7 +15,87 @@ concurrency:
   group: catalog-${{ github.ref }}
   cancel-in-progress: true
 
+# Actions are pinned by commit; the comment names the release.
 jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            marketplace/site/go.sum
+      - name: Checks, and the mistakes they have to notice
+        run: make -C marketplace check
+      - name: Scripts
+        run: |
+          shellcheck -x marketplace/tools/*.sh marketplace/labs/build.sh marketplace/labs/tests/run.sh hack/image/addons.sh hack/image/build.sh
+          shellcheck -s sh -e SC2154 hack/image/extras.sh
+      - name: Go
+        run: |
+          test -z "$(gofmt -l cmd/rknet-certificates marketplace)"
+          go vet ./...
+          go test ./...
+      - name: Handbook generator
+        working-directory: marketplace/site
+        run: |
+          go vet ./...
+          go test ./...
+      - name: Cozystack's validator
+        run: |
+          marketplace/tools/cozypkg.sh "${RUNNER_TEMP}/bin"
+          make -C marketplace validate COZYPKG="${RUNNER_TEMP}/bin/cozypkg"
+
+  labs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: marketplace/site/go.mod # the build runs both modules
+          cache: false
+      - name: Build
+        run: marketplace/labs/build.sh all
+      - name: Test
+        run: marketplace/labs/tests/run.sh
+      - name: The image serves them
+        run: |
+          docker build -q -t site -f marketplace/site/Containerfile _output/site
+          docker image inspect --format 'site image: {{.Size}} bytes' site
+          docker run -d --name site -p 8080:8080 --read-only --tmpfs /tmp site
+          for path in handbook/ lab/ lab/throttle.html lab/office.wasm; do
+            curl -fsS --retry 10 --retry-connrefused -o /dev/null -w "%{http_code} %{size_download} ${path}\n" "http://127.0.0.1:8080/${path}"
+          done
+
+      - name: The charts of the handbook and the labs
+        env:
+          KIND_VERSION: v0.33.0
+        run: |
+          curl -fsSL --retry 5 -o "${RUNNER_TEMP}/kind" "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          chmod +x "${RUNNER_TEMP}/kind"
+          "${RUNNER_TEMP}/kind" create cluster --name kind --wait 5m
+          docker tag site docker.io/rknetes/site:build
+          "${RUNNER_TEMP}/kind" load docker-image rknetes/site:build
+          for app in rknetes-handbook rknetes-lab; do
+            helm --kube-context kind-kind install "${app}" "marketplace/repos/rknetes/packages/apps/${app}" \
+              --namespace rknetes --create-namespace --wait --set image=docker.io/rknetes/site:build
+          done
+          kubectl --context kind-kind -n rknetes get pods,services
+          kubectl --context kind-kind -n rknetes port-forward service/rknetes-lab 8081:80 &
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8081/lab/ | grep '<h1>'
+      - name: The way a release packs and pushes the catalog and the charts
+        run: |
+          docker run -d --name registry -p 5000:5000 registry:2
+          marketplace/tools/stage.sh "${RUNNER_TEMP}/catalog"
+          marketplace/tools/cozypkg.sh "${RUNNER_TEMP}/bin"
+          "${RUNNER_TEMP}/bin/cozypkg" validate "${RUNNER_TEMP}/catalog/rknetes"
+          PLAIN_HTTP=yes marketplace/tools/push-charts.sh "${RUNNER_TEMP}/catalog/rknetes" v0.1.0 oci://localhost:5000/charts
+          helm show chart oci://localhost:5000/charts/rknetes --version 0.1.0 --plain-http
+
   node:
     uses: ./.github/workflows/node.yml
     with:

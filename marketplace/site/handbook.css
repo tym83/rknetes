@@ -24,7 +24,7 @@ table { display: block; overflow-x: auto; border-collapse: collapse; }
 th, td { text-align: left; vertical-align: top; padding: .45rem .9rem .45rem 0; border-bottom: 1px solid var(--line); min-width: 8rem; }
 blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--accent); }
 @media (min-width: 70rem) {
-  body { display: grid; grid-template-columns: 17rem minmax(0, 50rem); gap: 2rem; }
+  body:has(> header) { display: grid; grid-template-columns: 17rem minmax(0, 50rem); gap: 2rem; }
   header { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
   nav ul { display: block; }
 }
